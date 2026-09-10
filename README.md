@@ -38,11 +38,13 @@ STATSIG_API_KEY=console-xxx LAUNCHDARKLY_API_KEY=api-yyyy npx @statsig/migration
 ```
 
 #### Getting your LaunchDarkly API Key
+
 To generate a LaunchDarkly API key, go to **Account settings** → **Authorization** → **Access tokens** ([docs](https://launchdarkly.com/docs/home/account/api-create))
 
 <img src="src/images/ld-create-key.png" alt="LaunchDarkly Create Key" width="750">
 
 #### Getting your Statsig Console API Key
+
 To generate a Statsig Console API key, go to **Settings** → **Keys & Environments** → **Console API** ([docs](https://docs.statsig.com/sdk-keys/api-keys/))
 
 <img src="src/images/statsig-create-key.png" alt="Statsig Create Key" width="750">
@@ -88,6 +90,18 @@ npx @statsig/migrations \
   --context-attribute-to-custom-field device/manufacture=device_manufacture \
   --context-attribute-to-custom-field device/mobile=device_mobile
 ```
+
+### Tags
+
+Every created gate, dynamic config, and segment is tagged `IMPORTED_FROM_LAUNCHDARKLY`. LaunchDarkly tags are not copied over, since Statsig rejects tags that don't already exist in the project. To add your own tags, use `--statsig-tag` (can specify multiple). Missing tags are created before importing.
+
+```
+npx @statsig/migrations --statsig-tag team-growth --statsig-tag migrated-2026
+```
+
+### Names
+
+Statsig names may only contain letters, numbers, spaces, periods, dashes, and underscores. Any other character in a LaunchDarkly flag or segment name is replaced with a space, e.g. `AIC-682: Snappt Status Passed/Failed` becomes `AIC-682 Snappt Status Passed Failed`. Keys are not changed.
 
 ## Running the Script
 

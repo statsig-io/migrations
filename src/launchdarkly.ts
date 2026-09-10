@@ -15,10 +15,11 @@ import type {
 } from './types';
 import { RETURN_VALUE_WRAP_ATTRIBUTE, jsonContainsNull } from './util';
 
-import { capRuleName } from './util';
+import { capRuleName, sanitizeStatsigName } from './util';
 import nullthrows from 'nullthrows';
 
 const BASE_URL = 'https://app.launchdarkly.com/api/v2';
+const LD_URL = 'https://app.launchdarkly.com';
 const API_VERSION = '20240415';
 
 type Args = {
@@ -193,7 +194,11 @@ async function listSegmentsByEnv(
       }
       const data = await response.json();
       allSegments.push(...data.items);
-      nextPage = data._links?.next?.href;
+      if (data._links?.next?.href) {
+        nextPage = `${LD_URL}${data._links?.next?.href}`;
+      } else {
+        break;
+      }
     } catch (error) {
       throw new Error(
         `Failed to list LaunchDarkly segments: ${error instanceof Error ? error.message : String(error)}`,
@@ -232,7 +237,7 @@ function transformSegment(
 ): TransformResult<StatsigSegment> {
   const allLdSegments = Object.values(ldSegmentByEnv);
   const key = allLdSegments[0].key;
-  const name = allLdSegments[0].name;
+  const name = sanitizeStatsigName(allLdSegments[0].name);
   const description = allLdSegments[0].description;
 
   if (allLdSegments.some((segment) => segment.unbounded)) {
@@ -345,7 +350,11 @@ async function listFeatureFlagKeys({
       }
       const data = await response.json();
       allFlagKeys.push(...data.items.map((item: { key: string }) => item.key));
-      nextPage = data._links?.next?.href;
+      if (data._links?.next?.href) {
+        nextPage = `${LD_URL}${data._links?.next?.href}`;
+      } else {
+        break;
+      }
     } catch (error) {
       return {
         transformed: false,
@@ -643,10 +652,9 @@ function transformFlagToGate(
       type: 'gate',
       gate: {
         id: flag.key,
-        name: flag.name,
+        name: sanitizeStatsigName(flag.name),
         description: flag.description,
         type: flag.temporary ? 'TEMPORARY' : 'PERMANENT',
-        tags: flag.tags,
         rules,
         idType: idType ?? 'user_id',
       },
@@ -826,9 +834,8 @@ function transformFlagToDynamicConfig(
       type: 'dynamic_config',
       dynamicConfig: {
         id: flag.key,
-        name: flag.name,
+        name: sanitizeStatsigName(flag.name),
         description: flag.description,
-        tags: flag.tags,
         rules,
         idType: idType ?? 'user_id',
       },

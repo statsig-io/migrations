@@ -136,6 +136,7 @@ export async function importConfigs(
   configs: StatsigConfigWrapper[],
   importTag: string,
   importTagDescription: string,
+  additionalTags: string[],
   args: Args,
 ): Promise<
   ImportResult<{
@@ -148,6 +149,13 @@ export async function importConfigs(
   if (!importTagExists) {
     await createStatsigTag(importTag, importTagDescription, args);
   }
+  for (const tag of additionalTags) {
+    const tagExists = await getStatsigTag(tag, args);
+    if (!tagExists) {
+      await createStatsigTag(tag, tag, args);
+    }
+  }
+  const tags = [importTag, ...additionalTags];
 
   const importResults: ImportResult<{
     type: 'gate' | 'dynamic_config' | 'segment';
@@ -205,10 +213,7 @@ export async function importConfigs(
     sortConfigsFromDependentToIndependent(segmentObjects, 'segment').reverse();
 
   for (const segment of segmentsFromIndependentToDependent) {
-    const importResult = await createStatsigSegment(
-      { ...segment, tags: [...(segment.tags || []), importTag] },
-      args,
-    );
+    const importResult = await createStatsigSegment({ ...segment, tags }, args);
 
     addImportResult(importResult, 'segment');
   }
@@ -240,7 +245,7 @@ export async function importConfigs(
     const importResult = await createStatsigGate(
       {
         ...gate,
-        tags: [...(gate.tags || []), importTag],
+        tags,
       },
       args,
     );
@@ -266,7 +271,7 @@ export async function importConfigs(
       const importResult = await createStatsigDynamicConfig(
         {
           ...dynamicConfig,
-          tags: [...(dynamicConfig.tags || []), importTag],
+          tags,
         },
         args,
       );
