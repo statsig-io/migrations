@@ -132,6 +132,13 @@ export default async function cli(): Promise<void> {
         )
       : {};
 
+    const statsigTagArg = argv['statsig-tag'];
+    const statsigTags: string[] = statsigTagArg
+      ? (Array.isArray(statsigTagArg) ? statsigTagArg : [statsigTagArg]).map(
+          String,
+        )
+      : [];
+
     const onlyEnvironmentArg = argv['only-environment'];
     const onlyEnvironments = onlyEnvironmentArg
       ? !Array.isArray(onlyEnvironmentArg)
@@ -406,6 +413,7 @@ export default async function cli(): Promise<void> {
       configToImport,
       LAUNCHDARKLY_IMPORT_TAG,
       LAUNCHDARKLY_IMPORT_TAG_DESCRIPTION,
+      statsigTags,
       statsigArgs,
     );
 

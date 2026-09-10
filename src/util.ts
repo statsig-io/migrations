@@ -7,6 +7,14 @@ import type {
 
 export const RETURN_VALUE_WRAP_ATTRIBUTE = 'value';
 
+// Statsig names may only contain letters, numbers, spaces, periods, dashes, and underscores
+export function sanitizeStatsigName(name: string): string {
+  return name
+    .replace(/[^a-zA-Z0-9 ._-]/g, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+}
+
 export function transformErrorToString(error: TransformError): string {
   switch (error.type) {
     case 'fetch_error':

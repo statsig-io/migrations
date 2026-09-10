@@ -15,7 +15,7 @@ import type {
 } from './types';
 import { RETURN_VALUE_WRAP_ATTRIBUTE, jsonContainsNull } from './util';
 
-import { capRuleName } from './util';
+import { capRuleName, sanitizeStatsigName } from './util';
 import nullthrows from 'nullthrows';
 
 const BASE_URL = 'https://app.launchdarkly.com/api/v2';
@@ -237,7 +237,7 @@ function transformSegment(
 ): TransformResult<StatsigSegment> {
   const allLdSegments = Object.values(ldSegmentByEnv);
   const key = allLdSegments[0].key;
-  const name = allLdSegments[0].name;
+  const name = sanitizeStatsigName(allLdSegments[0].name);
   const description = allLdSegments[0].description;
 
   if (allLdSegments.some((segment) => segment.unbounded)) {
@@ -652,10 +652,9 @@ function transformFlagToGate(
       type: 'gate',
       gate: {
         id: flag.key,
-        name: flag.name,
+        name: sanitizeStatsigName(flag.name),
         description: flag.description,
         type: flag.temporary ? 'TEMPORARY' : 'PERMANENT',
-        tags: flag.tags,
         rules,
         idType: idType ?? 'user_id',
       },
@@ -835,9 +834,8 @@ function transformFlagToDynamicConfig(
       type: 'dynamic_config',
       dynamicConfig: {
         id: flag.key,
-        name: flag.name,
+        name: sanitizeStatsigName(flag.name),
         description: flag.description,
-        tags: flag.tags,
         rules,
         idType: idType ?? 'user_id',
       },
